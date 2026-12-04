@@ -1,6 +1,6 @@
 # FeeLast
 
-A Uniswap v4 pool on Base (chain 8453) that sets its fee after it has seen the best rival quote.
+A Uniswap v4 pool that sets its fee after it has seen the best rival quote. FeeLast is live on Base and can be simulated on Arbitrum Sepolia.
 
 The pool fee is zero. A swap runs on the raw curve, then the hook takes an output fee. That fee is the largest one that still pays the trader more than the best Uniswap v3 pool for the same trade. LPs receive the fee on the next timestamp. A protocol share is split off immediately. A swap without a fresh controller signature reverts.
 
@@ -71,15 +71,43 @@ The bid is the minimum improvement over every venue this quoter can see, so a ro
 - `src/FeeLastPosition.sol` — deposit and withdraw for the wallet that added liquidity
 - `src/FeeMath.sol` — the pip fee
 - `quoter/cli.mjs` — reads Base rivals and prints the winning fee
-- `script/Deploy.s.sol` — deploys against the Base PoolManager `0x498581fF718922c3f8e6A244956aF099B2652b2b`
+- `script/Deploy.s.sol` — deploys the hook and router against the configured chain's PoolManager
 - `script/OpenAxisPool.s.sol` — buys AXIS and opens the narrow AXIS/USDC pool
 
 ## Tests
+
+From `packages/fee-last`, install the pinned Foundry dependencies on a fresh checkout:
+
+```sh
+forge install --root . --no-git foundry-rs/forge-std@v1.17.0 Uniswap/v4-core@v4.0.0
+```
 
 ```
 forge test
 node --test quoter/test/fee.test.mjs
 ```
+
+## Arbitrum Sepolia dry run
+
+The deployment script selects the official [Uniswap v4 PoolManager](https://developers.uniswap.org/docs/protocols/v4/deployments#arbitrum-sepolia-421614) for Arbitrum Sepolia (`421614`), `0xFB3e0C6F74eB1a21CC1Da29aeC80D2Dfe6C9a317`, or the Base PoolManager for Base (`8453`). It stops if the chain is unsupported or the selected address has no code.
+
+From `packages/fee-last`, simulate deploying and wiring the hook and router with a public test key:
+
+```sh
+PRIVATE_KEY=1 \
+CONTROLLER=0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf \
+PROTOCOL_RECIPIENT=0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf \
+forge script script/Deploy.s.sol:Deploy --rpc-url arbitrum_sepolia -vv
+```
+
+Run a signed swap against the official PoolManager on a local fork. The test creates its own pools, tokens, and liquidity on the fork.
+
+```sh
+ARBITRUM_SEPOLIA_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc \
+forge test --match-test test_arbitrumSepoliaSignedSwap -vv
+```
+
+Both commands run locally using RPC reads and send no transactions. The Base quoter and AXIS pool tooling target Base.
 
 ## Deploy and rank on a Base fork
 

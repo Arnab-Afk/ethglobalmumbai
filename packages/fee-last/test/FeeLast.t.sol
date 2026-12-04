@@ -56,7 +56,7 @@ contract FeeLastTest is Test, IUnlockCallback {
     uint128 internal constant LIQUIDITY = 1e21;
     uint128 internal constant AMOUNT_IN = 1e18;
 
-    PoolManager internal manager;
+    IPoolManager internal manager;
     FeeLastHook internal hook;
     FeeLastRouter internal router;
     TestERC20 internal token0;
@@ -69,9 +69,13 @@ contract FeeLastTest is Test, IUnlockCallback {
     PoolKey internal rival;
 
     function setUp() public {
+        _setUpPools(new PoolManager(address(this)));
+    }
+
+    function _setUpPools(IPoolManager poolManager) internal {
         controller = vm.addr(PK);
         protocol = makeAddr("protocol");
-        manager = new PoolManager(address(this));
+        manager = poolManager;
 
         uint160 flags = uint160(
             Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG
@@ -79,7 +83,7 @@ contract FeeLastTest is Test, IUnlockCallback {
         );
         bytes memory args = abi.encode(manager, address(this), controller, protocol, PROTOCOL_BPS);
         (, bytes32 salt) = HookMiner.find(address(this), flags, type(FeeLastHook).creationCode, args);
-        hook = new FeeLastHook{salt: salt}(IPoolManager(address(manager)), address(this), controller, protocol, PROTOCOL_BPS);
+        hook = new FeeLastHook{salt: salt}(manager, address(this), controller, protocol, PROTOCOL_BPS);
         router = new FeeLastRouter(manager, hook);
         hook.setRouter(address(router));
 
@@ -134,6 +138,16 @@ contract FeeLastTest is Test, IUnlockCallback {
         uint256 protocolFee = (charged * PROTOCOL_BPS) / 10_000;
         assertEq(token1.balanceOf(protocol), protocolFee);
         assertEq(token1.balanceOf(address(hook)), charged - protocolFee);
+    }
+
+    function test_arbitrumSepoliaSignedSwap() public {
+        string memory rpcUrl = vm.envOr("ARBITRUM_SEPOLIA_RPC_URL", string(""));
+        vm.skip(bytes(rpcUrl).length == 0);
+        vm.createSelectFork(rpcUrl);
+        assertEq(block.chainid, 421614);
+
+        _setUpPools(IPoolManager(0xFB3e0C6F74eB1a21CC1Da29aeC80D2Dfe6C9a317));
+        test_chargesTheLargestFeeThatStillBeatsTheRival();
     }
 
     function test_aTighterRivalLeavesASmallerFee() public {

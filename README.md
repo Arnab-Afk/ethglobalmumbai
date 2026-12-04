@@ -9,7 +9,7 @@ Built for **ETHGlobal Mumbai**. One fee engine, three integrations:
 | Surface | What it is | Prize track | Doc |
 |---|---|---|---|
 | **1inch SwapVM opcode** (core) | Extruction target that computes the competitive fee inside a SwapVM program on Aqua liquidity. Shipped to the live Aqua registry and swapped through the deployed `AquaSwapVMRouter` on a mainnet fork (`npm run aqua:fork`) | 1inch — Aqua | [docs/04-swapvm-opcode.md](docs/04-swapvm-opcode.md) |
-| **Uniswap v4 fee-last (Base)** | Signed exclusive fee hook + AXIS/USDC pool; fee set after rival quotes | Uniswap | [packages/fee-last](packages/fee-last/README.md) · [docs site guide](apps/docs/content/docs/guides/uniswap.mdx) |
+| **Uniswap v4 fee-last (Base)** | Signed exclusive fee hook + AXIS/USDC pool; fee set after rival quotes | Uniswap | [packages/fee-last](packages/fee-last/README.md) · [Arbitrum Sepolia dry run](packages/fee-last/README.md#arbitrum-sepolia-dry-run) · [docs site guide](apps/docs/content/docs/guides/uniswap.mdx) |
 | **Private & competitive quoting** | Every app read goes through Anon-RPC, so the RPC never sees who asked for which pair or size. Swaps can go out as one atomic EIP-8141 frame tx to the alt mempool, where `minOut` makes a front-run revert the whole batch (the alt mempool itself is public) | Ethereum Foundation | [docs/05-ef-private-quoting.md](docs/05-ef-private-quoting.md) |
 | **Chainlink CRE workflow** | Off-chain workflow that quotes competing venues and writes a signed quote curve on-chain | Chainlink CRE | [docs/06-chainlink-cre.md](docs/06-chainlink-cre.md) |
 

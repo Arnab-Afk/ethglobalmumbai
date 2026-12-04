@@ -23,3 +23,4 @@ runs = 64
 
 [rpc_endpoints]
 base = "https://mainnet.base.org"
+arbitrum_sepolia = "https://sepolia-rollup.arbitrum.io/rpc"
